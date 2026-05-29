@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Smart Campus Information System</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#050a14;--surface:#0a1628;--surface2:#0f1e35;--border:#1a3a5c;
+  --accent:#00d4ff;--accent2:#00ff88;--accent3:#ff6b35;
+  --text:#e0f0ff;--text-dim:#7a9cc0;--danger:#ff3d5a;
+  --purple:#a855f7;--yellow:#fbbf24;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Exo 2',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+
+/* ── SIDEBAR ── */
+.sidebar{position:fixed;left:0;top:0;width:240px;height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;overflow-y:auto;}
+.logo{padding:22px 18px 16px;border-bottom:1px solid var(--border);}
+.logo-title{font-family:'Orbitron',monospace;font-size:11px;font-weight:900;color:var(--accent);letter-spacing:2px;line-height:1.5;}
+.logo-sub{font-size:9px;color:var(--text-dim);letter-spacing:3px;margin-top:3px;}
+.logo-dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);display:inline-block;margin-right:7px;box-shadow:0 0 6px var(--accent2);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.nav{flex:1;padding:12px 0;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer;transition:all .2s;border-left:3px solid transparent;font-size:12px;font-weight:600;color:var(--text-dim);letter-spacing:.3px;}
+.nav-item:hover{background:rgba(0,212,255,.05);color:var(--text);}
+.nav-item.active{background:rgba(0,212,255,.1);color:var(--accent);border-left-color:var(--accent);}
+.nav-icon{font-size:16px;width:20px;text-align:center;}
+.nav-num{font-family:'Orbitron',monospace;font-size:8px;background:var(--border);padding:2px 5px;border-radius:3px;margin-left:auto;color:var(--text-dim);}
+.nav-item.active .nav-num{background:var(--accent);color:var(--bg);}
+.nav-badge{font-size:9px;background:var(--accent3);color:var(--bg);padding:1px 5px;border-radius:10px;margin-left:4px;font-weight:700;}
+.sidebar-footer{padding:12px 16px;border-top:1px solid var(--border);font-size:10px;color:var(--text-dim);}
+
+/* ── MAIN ── */
+.main{margin-left:240px;min-height:100vh;position:relative;z-index:1;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;}
+.topbar-title{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;color:var(--accent);}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.topbar-badge{background:rgba(0,212,255,.1);border:1px solid var(--accent);color:var(--accent);padding:3px 10px;border-radius:20px;font-size:10px;font-family:'Orbitron',monospace;letter-spacing:1px;}
+.db-count{font-size:11px;color:var(--accent2);font-weight:700;}
+
+.content{padding:24px;}
+
+/* ── SECTION ── */
+.section{display:none;}
+.section.active{display:block;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.section-header{margin-bottom:22px;}
+.section-title{font-family:'Orbitron',monospace;font-size:16px;font-weight:700;color:var(--accent);margin-bottom:4px;}
+.section-sub{font-size:12px;color:var(--text-dim);}
+.linked-badge{display:inline-block;background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);color:var(--accent2);padding:2px 10px;border-radius:10px;font-size:10px;margin-left:10px;vertical-align:middle;}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 0 20px rgba(0,212,255,.05);}
+.card-title{font-size:11px;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+
+/* ── DASHBOARD STATS ── */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s;cursor:pointer;}
+.stat-card:hover{transform:translateY(-2px);border-color:var(--accent);}
+.stat-card::after{content:'';position:absolute;top:0;right:0;width:60px;height:60px;border-radius:0 12px 0 60px;opacity:.06;}
+.stat-card:nth-child(1)::after{background:var(--accent);}
+.stat-card:nth-child(2)::after{background:var(--accent2);}
+.stat-card:nth-child(3)::after{background:var(--accent3);}
+.stat-card:nth-child(4)::after{background:var(--purple);}
+.stat-icon{font-size:22px;margin-bottom:6px;}
+.stat-val{font-family:'Orbitron',monospace;font-size:26px;font-weight:900;color:var(--accent);}
+.stat-card:nth-child(2) .stat-val{color:var(--accent2);}
+.stat-card:nth-child(3) .stat-val{color:var(--accent3);}
+.stat-card:nth-child(4) .stat-val{color:var(--purple);}
+.stat-label{font-size:10px;color:var(--text-dim);margin-top:3px;}
+
+.modules-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.module-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 16px;cursor:pointer;transition:all .3s;text-align:center;position:relative;overflow:hidden;}
+.module-card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 6px 30px rgba(0,212,255,.12);}
+.module-card-icon{font-size:30px;margin-bottom:10px;display:block;}
+.module-card-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;}
+.module-card-desc{font-size:10px;color:var(--text-dim);line-height:1.5;}
+.module-card-lab{position:absolute;top:8px;right:8px;font-family:'Orbitron',monospace;font-size:7px;background:var(--border);color:var(--text-dim);padding:2px 5px;border-radius:3px;}
+.module-card-link{position:absolute;top:8px;left:8px;font-size:8px;background:rgba(0,255,136,.15);color:var(--accent2);padding:2px 5px;border-radius:3px;font-weight:700;}
+
+/* ── FORM ── */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group.full{grid-column:1/-1;}
+label{font-size:11px;font-weight:600;color:var(--text-dim);letter-spacing:.5px;text-transform:uppercase;}
+input,select{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-family:'Exo 2',sans-serif;font-size:13px;outline:none;transition:border-color .2s;width:100%;}
+input:focus,select:focus{border-color:var(--accent);}
+input::placeholder{color:var(--text-dim);}
+
+/* ── BUTTONS ── */
+.btn{padding:9px 20px;border-radius:8px;border:none;font-family:'Exo 2',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.5px;}
+.btn-primary{background:var(--accent);color:var(--bg);}
+.btn-primary:hover{background:#00b8d9;box-shadow:0 0 16px rgba(0,212,255,.35);}
+.btn-success{background:var(--accent2);color:var(--bg);}
+.btn-success:hover{background:#00d970;}
+.btn-danger{background:var(--danger);color:#fff;}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text-dim);}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th{background:var(--surface2);color:var(--text-dim);padding:9px 12px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);}
+td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text);}
+tr:hover td{background:rgba(0,212,255,.03);}
+.empty-row td{text-align:center;color:var(--text-dim);padding:24px;}
+
+/* ── TAGS ── */
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;}
+.tag-A{background:rgba(0,255,136,.15);color:var(--accent2);}
+.tag-B{background:rgba(0,212,255,.15);color:var(--accent);}
+.tag-C{background:rgba(251,191,36,.15);color:var(--yellow);}
+.tag-D{background:rgba(255,107,53,.15);color:var(--accent3);}
+.tag-F{background:rgba(255,61,90,.15);color:var(--danger);}
+
+/* ── ALERT ── */
+.alert{padding:10px 14px;border-radius:8px;font-size:12px;display:none;margin-top:10px;}
+.alert.show{display:block;}
+.alert-success{background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);color:var(--accent2);}
+.alert-error{background:rgba(255,61,90,.1);border:1px solid rgba(255,61,90,.3);color:var(--danger);}
+.alert-info{background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.3);color:var(--accent);}
+
+/* ── RESULT BOX ── */
+.result-box{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:16px;}
+.result-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.result-row:last-child{border:none;}
+.result-key{color:var(--text-dim);font-size:11px;text-transform:uppercase;letter-spacing:.5px;}
+.result-val{font-weight:700;font-size:13px;}
+
+/* ── COURSE CHIPS ── */
+.course-chip{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:6px;}
+.course-chip-del{background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px;}
+
+/* ── SET CARDS ── */
+.set-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.set-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;}
+.set-title{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+.set-names{display:flex;flex-wrap:wrap;gap:4px;}
+.set-name{background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);color:var(--accent);padding:2px 8px;border-radius:20px;font-size:11px;}
+
+/* ── SORT BARS ── */
+.sort-bars{display:flex;align-items:flex-end;gap:3px;height:70px;margin:10px 0;}
+.sort-bar{flex:1;background:var(--accent);border-radius:3px 3px 0 0;transition:height .4s,background .3s;min-height:4px;position:relative;}
+.sort-bar.sorted{background:var(--accent2);}
+.sort-bar-label{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:8px;color:var(--text-dim);}
+
+/* ── CHARTS ── */
+.chart-container{position:relative;height:240px;margin-top:14px;}
+
+/* ── ANALYTICS STATS ── */
+.mini-stat{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center;}
+.mini-stat-val{font-family:'Orbitron',monospace;font-size:18px;font-weight:700;color:var(--accent);}
+.mini-stat-label{font-size:10px;color:var(--text-dim);margin-top:3px;}
+
+/* ── FEE BAR ── */
+.fee-bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0;}
+
+/* ── DIR TREE ── */
+.dir-tree{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;font-family:monospace;font-size:12px;line-height:2;max-height:260px;overflow-y:auto;}
+
+/* ── GRADE BIG ── */
+.grade-display{text-align:center;padding:20px;}
+.grade-big{font-family:'Orbitron',monospace;font-size:64px;font-weight:900;line-height:1;}
+.grade-remark{font-size:14px;margin-top:6px;}
+
+/* ── LINK INDICATOR ── */
+.link-info{background:rgba(0,255,136,.06);border:1px solid rgba(0,255,136,.2);border-radius:8px;padding:10px 14px;font-size:11px;color:var(--accent2);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.link-info-icon{font-size:14px;}
+
+/* ── STUDENT SELECTOR ── */
+.student-selector{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;margin-bottom:14px;}
+.student-selector label{display:block;margin-bottom:6px;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--surface);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--accent2);color:var(--bg);padding:10px 20px;border-radius:8px;font-size:12px;font-weight:700;z-index:9999;transform:translateY(60px);opacity:0;transition:all .3s;}
+#toast.show{transform:translateY(0);opacity:1;}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-title"><span class="logo-dot"></span>Smart Campus IS</div>
+    <div class="logo-sub">All Modules Linked — Lab 9&10</div>
+  </div>
+  <div class="nav">
+    <div class="nav-item active" onclick="go('home')"><span class="nav-icon">🏠</span>Dashboard<span class="nav-num">HOME</span></div>
+    <div class="nav-item" onclick="go('m1')"><span class="nav-icon">🎓</span>Registration<span class="nav-num">LAB1</span></div>
+    <div class="nav-item" onclick="go('m2')"><span class="nav-icon">📚</span>Enrollment<span class="nav-num">LAB2</span></div>
+    <div class="nav-item" onclick="go('m3')"><span class="nav-icon">🗂️</span>Records<span class="nav-badge">LIVE</span><span class="nav-num">LAB3</span></div>
+    <div class="nav-item" onclick="go('m4')"><span class="nav-icon">🔍</span>Search/Sort<span class="nav-badge">LIVE</span><span class="nav-num">LAB4</span></div>
+    <div class="nav-item" onclick="go('m5')"><span class="nav-icon">💰</span>Fee Calc<span class="nav-badge">LIVE</span><span class="nav-num">LAB5</span></div>
+    <div class="nav-item" onclick="go('m6')"><span class="nav-icon">🗄️</span>File Manager<span class="nav-badge">LIVE</span><span class="nav-num">LAB6</span></div>
+    <div class="nav-item" onclick="go('m7')"><span class="nav-icon">📁</span>Dir Scanner<span class="nav-num">LAB7</span></div>
+    <div class="nav-item" onclick="go('m8')"><span class="nav-icon">📊</span>Analytics<span class="nav-badge">LIVE</span><span class="nav-num">LAB8</span></div>
+  </div>
+  <div class="sidebar-footer">Shared DB: <span id="sb-count" style="color:var(--accent2);font-weight:700;">0</span> students</div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <span class="topbar-title" id="topbar-title">DASHBOARD</span>
+    <div class="topbar-right">
+      <span class="db-count">DB: <span id="tb-count">0</span> students</span>
+      <span class="topbar-badge">SYSTEM ONLINE</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ══════════ HOME ══════════ -->
+    <div id="home" class="section active">
+      <div class="section-header">
+        <div class="section-title">Welcome, Administrator</div>
+        <div class="section-sub">All 8 modules share one student database — register once, reflect everywhere</div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card" onclick="go('m1')"><div class="stat-icon">🎓</div><div class="stat-val" id="d-students">0</div><div class="stat-label">Students Registered</div></div>
+        <div class="stat-card" onclick="go('m2')"><div class="stat-icon">📚</div><div class="stat-val" id="d-courses">0</div><div class="stat-label">Courses Enrolled</div></div>
+        <div class="stat-card" onclick="go('m5')"><div class="stat-icon">💰</div><div class="stat-val" id="d-fees">₹0</div><div class="stat-label">Fees Calculated</div></div>
+        <div class="stat-card" onclick="go('m8')"><div class="stat-icon">📊</div><div class="stat-val" id="d-avg">—</div><div class="stat-label">Avg Score</div></div>
+      </div>
+      <div class="modules-grid">
+        <div class="module-card" onclick="go('m1')"><span class="module-card-lab">LAB 1</span><span class="module-card-icon">🎓</span><div class="module-card-title">Student Registration</div><div class="module-card-desc">Register student → auto-saved to all modules</div></div>
+        <div class="module-card" onclick="go('m2')"><span class="module-card-lab">LAB 2</span><span class="module-card-link">LINKED</span><span class="module-card-icon">📚</span><div class="module-card-title">Course Enrollment</div><div class="module-card-desc">Enroll courses per registered student</div></div>
+        <div class="module-card" onclick="go('m3')"><span class="module-card-lab">LAB 3</span><span class="module-card-link">LIVE</span><span class="module-card-icon">🗂️</span><div class="module-card-title">Student Records</div><div class="module-card-desc">Shows all registered students live</div></div>
+        <div class="module-card" onclick="go('m4')"><span class="module-card-lab">LAB 4</span><span class="module-card-link">LIVE</span><span class="module-card-icon">🔍</span><div class="module-card-title">Search &amp; Sort</div><div class="module-card-desc">Sort &amp; search real student IDs from DB</div></div>
+        <div class="module-card" onclick="go('m5')"><span class="module-card-lab">LAB 5</span><span class="module-card-link">LINKED</span><span class="module-card-icon">💰</span><div class="module-card-title">Fee Calculation</div><div class="module-card-desc">Pick any student → auto-fill details</div></div>
+        <div class="module-card" onclick="go('m6')"><span class="module-card-lab">LAB 6</span><span class="module-card-link">LIVE</span><span class="module-card-icon">🗄️</span><div class="module-card-title">File Manager</div><div class="module-card-desc">Export/import live student DB as CSV</div></div>
+        <div class="module-card" onclick="go('m7')"><span class="module-card-lab">LAB 7</span><span class="module-card-icon">📁</span><div class="module-card-title">Directory Scanner</div><div class="module-card-desc">Scan folders with exception handling</div></div>
+        <div class="module-card" onclick="go('m8')"><span class="module-card-lab">LAB 8</span><span class="module-card-link">LIVE</span><span class="module-card-icon">📊</span><div class="module-card-title">Performance Analytics</div><div class="module-card-desc">Live charts from registered students</div></div>
+      </div>
+    </div>
+
+    <!-- ══════════ LAB 1: REGISTRATION ══════════ -->
+    <div id="m1" class="section">
+      <div class="section-header">
+        <div class="section-title">🎓 Student Registration &amp; Grade Evaluation <span class="linked-badge">→ feeds all modules</span></div>
+        <div class="section-sub">Lab 1 — Register a student and they instantly appear in Records, Search, Fee, Analytics</div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Register New Student</div>
+          <div class="form-row">
+            <div class="form-group"><label>Student ID</label><input id="m1-id" type="number" placeholder="e.g. 101"/></div>
+            <div class="form-group"><label>Full Name</label><input id="m1-name" type="text" placeholder="e.g. Priya Sharma"/></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Age</label><input id="m1-age" type="number" placeholder="e.g. 20"/></div>
+            <div class="form-group"><label>Exam Score (0–100)</label><input id="m1-score" type="number" min="0" max="100" placeholder="e.g. 82"/></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Math</label><input id="m1-math" type="number" min="0" max="100" placeholder="0–100"/></div>
+            <div class="form-group"><label>Science</label><input id="m1-science" type="number" min="0" max="100" placeholder="0–100"/></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full"><label>English</label><input id="m1-english" type="number" min="0" max="100" placeholder="0–100"/></div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="registerStudent()">Register &amp; Save to All Modules</button>
+            <button class="btn btn-outline" onclick="loadSampleStudents()">Load Sample Data</button>
+          </div>
+          <div id="m1-alert" class="alert"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Grade Report</div>
+          <div id="m1-grade-display" style="display:none;">
+            <div class="grade-display">
+              <div class="grade-big" id="m1-grade-big"></div>
+              <div class="grade-remark" id="m1-grade-remark"></div>
+            </div>
+            <div class="result-box">
+              <div class="result-row"><span class="result-key">Name</span><span class="result-val" id="r1-name"></span></div>
+              <div class="result-row"><span class="result-key">ID</span><span class="result-val" id="r1-id"></span></div>
+              <div class="result-row"><span class="result-key">Score</span><span class="result-val" id="r1-score"></span></div>
+              <div class="result-row"><span class="result-key">Grade</span><span class="result-val" id="r1-grade"></span></div>
+              <div class="result-row"><span class="result-key">Math / Science / English</span><span class="result-val" id="r1-subjects"></span></div>
+            </div>
+          </div>
+          <div id="m1-placeholder" style="color:var(--text-dim);font-size:13px;padding:20px 0;">Register a student to see their grade report here.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Registered Students — Shared Database</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Score</th><th>Grade</th><th>Performance</th><th>Math</th><th>Science</th><th>English</th></tr></thead>
+          <tbody id="m1-table"><tr class="empty-row"><td colspan="9">No students yet. Register above or load sample data.</td></tr></tbody>
+        </table></div>
+      </div>
+    </div>
+
+    <!-- ══════════ LAB 2: COURSE ENROLLMENT ══════════ -->
+    <div id="m2" class="section">
+      <div class="section-header">
+        <div class="section-title">📚 Course Enrollment Management <span class="linked-badge">← uses registered students</span></div>
+        <div class="section-sub">Lab 2 — Select a registered student and enroll courses. Credits link to Fee Calculation.</div>
+      </div>
+      <div class="link-info"><span class="link-info-icon">🔗</span>Students pulled from Lab 1 registration. Enrolled credits feed Lab 5 fee calculation.</div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Select Student &amp; Add Course</div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>Select Registered Student</label>
+            <select id="m2-student-sel" onchange="loadStudentCourses()">
+              <option value="">— Select student —</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group full"><label>Course Name</label><input id="m2-course" type="text" placeholder="e.g. Data Structures"/></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full"><label>Credit Value (1–6)</label><input id="m2-credits" type="number" min="1" max="6" placeholder="e.g. 4"/></div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="addCourse()">Add Course</button>
+            <button class="btn btn-outline" onclick="clearStudentCourses()">Clear Courses</button>
+          </div>
+          <div id="m2-alert" class="alert"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Enrolled Courses</div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:10px;">
+            <div><div style="font-family:'Orbitron',monospace;font-size:24px;color:var(--accent);" id="m2-count">0</div><div style="font-size:10px;color:var(--text-dim);">Courses / 5</div></div>
+            <div><div style="font-family:'Orbitron',monospace;font-size:24px;color:var(--accent2);" id="m2-credits-total">0</div><div style="font-size:10px;color:var(--text-dim);">Total Credits</div></div>
+          </div>
+          <div id="m2-course-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ LAB 3: RECORDS ══════════ -->
+    <div id="m3" class="section">
+      <div class="section-header">
+        <div class="section-title">🗂️ Student Records Management <span class="linked-badge">← live from Lab 1</span></div>
+        <div class="section-sub">Lab 3 — Lists, Dictionaries, Sets. All data comes from registered students.</div>
+      </div>
+      <div class="link-info"><span class="link-info-icon">🔗</span>This table updates automatically whenever you register a student in Lab 1.</div>
+      <div class="card">
+        <div class="card-title">All Student Records (List of Dictionaries)</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Name</th><th>Age</th><th>Math</th><th>Science</th><th>English</th><th>Average</th><th>Grade</th></tr></thead>
+          <tbody id="m3-table"><tr class="empty-row"><td colspan="8">No students registered yet. Go to Lab 1 to register.</td></tr></tbody>
+        </table></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Event Participation — Set Operations</div>
+          <div style="margin-bottom:10px;"><div style="font-size:11px;color:var(--text-dim);margin-bottom:5px;">EVENT A (first half of students)</div><div id="m3-event-a" class="set-names" style="min-height:28px;"></div></div>
+          <div style="margin-bottom:14px;"><div style="font-size:11px;color:var(--text-dim);margin-bottom:5px;">EVENT B (second half + overlap)</div><div id="m3-event-b" class="set-names" style="min-height:28px;"></div></div>
+          <button class="btn btn-primary" onclick="runSetOps()">Run Set Operations</button>
+          <div id="m3-set-alert" class="alert"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Set Operation Results</div>
+          <div id="m3-set-results" class="set-grid" style="display:none;">
+            <div class="set-card"><div class="set-title">A ∩ B — Common</div><div id="m3-inter" class="set-names"></div></div>
+            <div class="set-card"><div class="set-title">A ∪ B — All</div><div id="m3-union" class="set-names"></div></div>
+            <div class="set-card"><div class="set-title">A − B — Only A</div><div id="m3-onlya" class="set-names"></div></div>
+            <div class="set-card"><div class="set-title">B − A — Only B</div><div id="m3-onlyb" class="set-names"></div></div>
+          </div>
+          <div id="m3-set-ph" style="color:var(--text-dim);font-size:12px;">Click "Run Set Operations" to see results.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ LAB 4: SEARCH & SORT ══════════ -->
+    <div id="m4" class="section">
+      <div class="section-header">
+        <div class="section-title">🔍 Search &amp; Sort Student IDs <span class="linked-badge">← live IDs from Lab 1</span></div>
+        <div class="section-sub">Lab 4 — Bubble Sort, Selection Sort, Linear Search, Binary Search on real student IDs.</div>
+      </div>
+      <div class="link-info"><span class="link-info-icon">🔗</span>Student IDs are pulled live from Lab 1. Register more students to see the list grow.</div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Student ID List</div>
+          <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px;">Current IDs from DB</div>
+          <div id="m4-original" style="font-family:monospace;font-size:13px;color:var(--accent);letter-spacing:1px;margin-bottom:16px;min-height:20px;"></div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="doBubbleSort()">Bubble Sort</button>
+            <button class="btn btn-success" onclick="doSelectionSort()">Selection Sort</button>
+            <button class="btn btn-outline" onclick="resetSort()">Reset</button>
+          </div>
+          <div id="m4-sort-result" style="display:none;margin-top:14px;">
+            <div style="font-size:10px;color:var(--text-dim);margin-bottom:4px;" id="m4-sort-label"></div>
+            <div id="m4-sorted" style="font-family:monospace;font-size:13px;color:var(--accent2);letter-spacing:1px;"></div>
+          </div>
+          <div style="margin-top:16px;"><div style="font-size:10px;color:var(--text-dim);margin-bottom:5px;">VISUALIZATION</div><div class="sort-bars" id="m4-bars"></div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Search</div>
+          <div class="form-group" style="margin-bottom:14px;"><label>Enter Student ID</label><input id="m4-sid" type="number" placeholder="e.g. 103"/></div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="doLinearSearch()">Linear Search</button>
+            <button class="btn btn-success" onclick="doBinarySearch()">Binary Search</button>
+          </div>
+          <div id="m4-search-result" style="margin-top:14px;"></div>
+          <div style="margin-top:16px;font-size:11px;color:var(--text-dim);line-height:1.9;">
+            <b style="color:var(--accent);">Linear:</b> Scans one by one from start.<br/>
+            <b style="color:var(--accent2);">Binary:</b> Sort first → halves the search space each step.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ LAB 5: FEE ══════════ -->
+    <div id="m5" class="section">
+      <div class="section-header">
+        <div class="section-title">💰 Fee Calculation <span class="linked-badge">← student + course data from Labs 1&2</span></div>
+        <div class="section-sub">Lab 5 — Select a registered student; enrolled courses auto-populate credit count.</div>
+      </div>
+      <div class="link-info"><span class="link-info-icon">🔗</span>Student list from Lab 1. Course credit count from Lab 2 auto-suggests a course fee multiplier.</div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Fee Input</div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <label>Select Student (from Lab 1)</label>
+            <select id="m5-student-sel" onchange="prefillFee()">
+              <option value="">— Select student —</option>
+            </select>
+          </div>
+          <div id="m5-student-info" style="font-size:11px;color:var(--text-dim);margin-bottom:12px;min-height:16px;"></div>
+          <div class="form-row">
+            <div class="form-group full"><label>Tuition Fee (₹) *</label><input id="m5-tuition" type="number" placeholder="e.g. 50000" min="0"/></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>Hostel Fee (₹)</label><input id="m5-hostel" type="number" placeholder="optional" min="0"/></div>
+            <div class="form-group"><label>Transport Fee (₹)</label><input id="m5-transport" type="number" placeholder="optional" min="0"/></div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="calcFee()">Calculate Total Fee</button>
+            <button class="btn btn-outline" onclick="clearFee()">Clear</button>
+          </div>
+          <div id="m5-alert" class="alert"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Fee Breakdown</div>
+          <div id="m5-result" style="display:none;">
+            <div class="result-box">
+              <div class="result-row"><span class="result-key">Student</span><span class="result-val" id="m5-r-name"></span></div>
+              <div class="result-row"><span class="result-key">Tuition</span><span class="result-val" id="m5-r-tuition"></span></div>
+              <div class="result-row"><span class="result-key">Hostel</span><span class="result-val" id="m5-r-hostel"></span></div>
+              <div class="result-row"><span class="result-key">Transport</span><span class="result-val" id="m5-r-transport"></span></div>
+              <div class="result-row" style="margin-top:6px;padding-top:10px;border-top:1px solid var(--border);">
+                <span class="result-key" style="color:var(--text);font-size:13px;font-weight:700;">TOTAL</span>
+                <span id="m5-r-total" style="font-family:'Orbitron',monospace;font-size:20px;font-weight:900;color:var(--accent2);"></span>
+              </div>
+            </div>
+            <div class="fee-bar" id="m5-fee-bar"></div>
+            <div id="m5-fee-legend" style="font-size:10px;color:var(--text-dim);display:flex;gap:10px;flex-wrap:wrap;"></div>
+          </div>
+          <div id="m5-ph" style="color:var(--text-dim);font-size:12px;">Select a student and enter fee details.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ LAB 6: FILE MANAGER ══════════ -->
+    <div id="m6" class="section">
+      <div class="section-header">
+        <div class="section-title">🗄️ File Manager <span class="linked-badge">← exports live student DB</span></div>
+        <div class="section-sub">Lab 6 — Write, Read, and Report from actual registered student data.</div>
+      </div>
+      <div class="link-info"><span class="link-info-icon">🔗</span>All file operations use the live student database from Lab 1. No sample data — real records.</div>
+      <div class="card">
+        <div class="card-title">Actions</div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="writeRecords()">Write Records to File</button>
+          <button class="btn btn-success" onclick="readRecords()">Read Records</button>
+          <button class="btn btn-outline" onclick="generateReport()">Generate Report</button>
+          <button class="btn btn-danger" onclick="downloadCSV()">⬇ Download CSV</button>
+        </div>
+        <div id="m6-alert" class="alert"></div>
+      </div>
+      <div id="m6-table-card" class="card" style="display:none;">
+        <div class="card-title">student_records.csv — Contents</div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Name</th><th>Math</th><th>Science</th><th>English</th><th>Total</th><th>Grade</th></tr></thead>
+          <tbody id="m6-table"></tbody>
+        </table></div>
+      </div>
+      <div id="m6-report-card" class="card" style="display:none;">
+        <div class="card-title">Generated Report</div>
+        <div class="three-col">
+          <div class="mini-stat"><div class="mini-stat-val" id="m6-total">—</div><div class="mini-stat-label">Total Students</div></div>
+          <div class="mini-stat"><div class="mini-stat-val" id="m6-avg">—</div><div class="mini-stat-label">Average Score</div></div>
+          <div class="mini-stat"><div class="mini-stat-val" id="m6-top" style="font-size:14px;">—</div><div class="mini-stat-label">Top Student</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ LAB 7: DIRECTORY SCANNER ══════════ -->
+    <div id="m7" class="section">
+      <div class="section-header">
+        <div class="section-title">📁 Directory Scanner</div>
+        <div class="section-sub">Lab 7 — Exception handling, user-defined exceptions, os.walk simulation</div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Scan Directory</div>
+          <div class="form-group" style="margin-bottom:12px;"><label>Directory Path</label><input id="m7-path" type="text" placeholder="e.g. Projects/Student1"/></div>
+          <div style="margin-bottom:12px;">
+            <div style="font-size:10px;color:var(--text-dim);margin-bottom:6px;">DEMO STRUCTURES</div>
+            <div class="btn-group">
+              <button class="btn btn-outline" onclick="loadDemo('valid')">Valid</button>
+              <button class="btn btn-outline" onclick="loadDemo('empty')">Empty Folder</button>
+              <button class="btn btn-outline" onclick="loadDemo('invalid')">Invalid Path</button>
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="scanDir()">Scan</button>
+          <div id="m7-alert" class="alert"></div>
+          <div style="margin-top:16px;font-size:11px;color:var(--text-dim);line-height:1.9;">
+            🔴 <b style="color:var(--danger);">FileNotFoundError</b> — invalid path<br/>
+            🟡 <b style="color:var(--accent3);">MissingFileOrFolderError</b> — empty folder (custom)<br/>
+            🔵 <b style="color:var(--accent);">General Exception</b> — unexpected errors
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Scan Output</div>
+          <div class="dir-tree" id="m7-output" style="min-height:140px;"><span style="color:var(--text-dim);">No scan performed yet...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════ LAB 8: ANALYTICS ══════════ -->
+    <div id="m8" class="section">
+      <div class="section-header">
+        <div class="section-title">📊 Performance Analytics <span class="linked-badge">← live from all registered students</span></div>
+        <div class="section-sub">Lab 8 — NumPy/Pandas style stats + live Chart.js visualizations from real student data</div>
+      </div>
+      <div class="link-info"><span class="link-info-icon">🔗</span>Charts and stats update automatically as you register students in Lab 1. No static data.</div>
+      <div id="m8-empty" class="card" style="display:none;text-align:center;padding:40px;">
+        <div style="font-size:40px;margin-bottom:12px;">📊</div>
+        <div style="color:var(--text-dim);font-size:13px;">No students registered yet.<br/>Go to <b style="color:var(--accent);cursor:pointer;" onclick="go('m1')">Lab 1</b> to register students.</div>
+      </div>
+      <div id="m8-content">
+        <div class="card"><div class="card-title">Statistical Summary (NumPy style)</div><div class="three-col" id="m8-stats"></div></div>
+        <div class="two-col">
+          <div class="card"><div class="card-title">Average Score per Subject</div><div class="chart-container"><canvas id="chart-avg"></canvas></div></div>
+          <div class="card"><div class="card-title">Student-wise Performance</div><div class="chart-container"><canvas id="chart-students"></canvas></div></div>
+        </div>
+        <div class="card"><div class="card-title">Top Performers</div><div class="three-col" id="m8-top"></div></div>
+        <div class="card">
+          <div class="card-title">Raw Data (Pandas style)</div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Name</th><th>Math</th><th>Science</th><th>English</th><th>Total</th><th>Average</th><th>Grade</th></tr></thead>
+            <tbody id="m8-table"></tbody>
+          </table></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ═══════════════════════════════════════════════
+//  SHARED DATABASE — Heart of the linked system
+// ═══════════════════════════════════════════════
+const DB = {
+  students: [],          // [{id, name, age, score, grade, remark, math, science, english, courses:[]}]
+  totalFees: 0,
+
+  add(s){ this.students.push(s); this.broadcast(); },
+  remove(id){ this.students = this.students.filter(s=>s.id!=id); this.broadcast(); },
+  get(id){ return this.students.find(s=>s.id==id); },
+  names(){ return this.students.map(s=>s.name); },
+  ids(){ return this.students.map(s=>s.id); },
+
+  broadcast(){
+    updateDashboard();
+    renderM1Table();
+    renderM2StudentSel();
+    renderM3();
+    renderM4();
+    renderM5StudentSel();
+    updateSidebarCount();
+  }
+};
+
+// ═══════════════════════════════════════════════
+//  UTILITIES
+// ═══════════════════════════════════════════════
+function getGrade(score){
+  if(score>=90) return {grade:'A',remark:'Excellent',color:'var(--accent2)'};
+  if(score>=75) return {grade:'B',remark:'Very Good',color:'var(--accent)'};
+  if(score>=60) return {grade:'C',remark:'Good',color:'var(--yellow)'};
+  if(score>=40) return {grade:'D',remark:'Average',color:'var(--accent3)'};
+  return {grade:'F',remark:'Needs Improvement',color:'var(--danger)'};
+}
+function showAlert(el,msg,type='success'){el.textContent=msg;el.className=`alert alert-${type} show`;}
+function hideAlert(el){el.className='alert';}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800);}
+function fmt(n){return '₹'+n.toLocaleString('en-IN');}
+function renderNameBadges(id,names){
+  document.getElementById(id).innerHTML = names.length
+    ? names.map(n=>`<span class="set-name">${n}</span>`).join('')
+    : '<span style="color:var(--text-dim);font-size:11px;">—</span>';
+}
+function updateSidebarCount(){
+  document.getElementById('sb-count').textContent = DB.students.length;
+  document.getElementById('tb-count').textContent = DB.students.length;
+}
+
+// ═══════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════
+const NAV_IDS = ['home','m1','m2','m3','m4','m5','m6','m7','m8'];
+const NAV_TITLES = {home:'DASHBOARD',m1:'LAB 1 — REGISTRATION',m2:'LAB 2 — ENROLLMENT',m3:'LAB 3 — RECORDS',m4:'LAB 4 — SEARCH & SORT',m5:'LAB 5 — FEE CALCULATION',m6:'LAB 6 — FILE MANAGER',m7:'LAB 7 — DIRECTORY SCANNER',m8:'LAB 8 — ANALYTICS'};
+
+function go(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-item')[NAV_IDS.indexOf(id)].classList.add('active');
+  document.getElementById('topbar-title').textContent = NAV_TITLES[id]||id;
+  if(id==='m8') renderM8();
+  if(id==='m4') renderM4();
+}
+
+// ═══════════════════════════════════════════════
+//  DASHBOARD
+// ═══════════════════════════════════════════════
+function updateDashboard(){
+  document.getElementById('d-students').textContent = DB.students.length;
+  const totalCourses = DB.students.reduce((a,s)=>a+(s.courses?s.courses.length:0),0);
+  document.getElementById('d-courses').textContent = totalCourses;
+  document.getElementById('d-fees').textContent = DB.totalFees ? fmt(DB.totalFees) : '₹0';
+  if(DB.students.length){
+    const scores = DB.students.map(s=>(s.math+s.science+s.english)/3);
+    const avg = (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1);
+    document.getElementById('d-avg').textContent = avg;
+  } else {
+    document.getElementById('d-avg').textContent = '—';
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  LAB 1 — REGISTRATION
+// ═══════════════════════════════════════════════
+function registerStudent(){
+  const id   = parseInt(document.getElementById('m1-id').value);
+  const name = document.getElementById('m1-name').value.trim();
+  const age  = parseInt(document.getElementById('m1-age').value);
+  const score= parseFloat(document.getElementById('m1-score').value);
+  const math = parseFloat(document.getElementById('m1-math').value)||score;
+  const sci  = parseFloat(document.getElementById('m1-science').value)||score;
+  const eng  = parseFloat(document.getElementById('m1-english').value)||score;
+  const al   = document.getElementById('m1-alert');
+  if(!id||!name||isNaN(age)||isNaN(score)){showAlert(al,'Please fill all required fields.','error');return;}
+  if(score<0||score>100){showAlert(al,'Score must be 0–100.','error');return;}
+  if(DB.get(id)){showAlert(al,`Student ID ${id} already exists!`,'error');return;}
+  const {grade,remark,color} = getGrade(score);
+  const student = {id,name,age,score,grade,remark,math,science,english:eng,courses:[]};
+  DB.add(student);
+  // show grade display
+  const big = document.getElementById('m1-grade-big');
+  big.textContent = grade; big.style.color = color; big.style.textShadow = `0 0 30px ${color}`;
+  document.getElementById('m1-grade-remark').textContent = remark;
+  document.getElementById('m1-grade-remark').style.color = color;
+  document.getElementById('r1-name').textContent = name;
+  document.getElementById('r1-id').textContent = id;
+  document.getElementById('r1-score').textContent = score;
+  document.getElementById('r1-grade').innerHTML = `<span class="tag tag-${grade}">${grade}</span>`;
+  document.getElementById('r1-subjects').textContent = `${math} / ${sci} / ${eng}`;
+  document.getElementById('m1-grade-display').style.display='block';
+  document.getElementById('m1-placeholder').style.display='none';
+  showAlert(al,`✓ ${name} registered! Auto-synced to Records, Search, Fee, Analytics.`,'success');
+  toast(`${name} registered → synced to all modules!`);
+  ['m1-id','m1-name','m1-age','m1-score','m1-math','m1-science','m1-english'].forEach(i=>document.getElementById(i).value='');
+}
+
+function renderM1Table(){
+  const tbody = document.getElementById('m1-table');
+  if(!DB.students.length){tbody.innerHTML='<tr class="empty-row"><td colspan="9">No students yet. Register above or load sample data.</td></tr>';return;}
+  tbody.innerHTML = DB.students.map(s=>`
+    <tr>
+      <td>${s.id}</td><td><b>${s.name}</b></td><td>${s.age}</td><td>${s.score}</td>
+      <td><span class="tag tag-${s.grade}">${s.grade}</span></td><td>${s.remark}</td>
+      <td>${s.math}</td><td>${s.science}</td><td>${s.english}</td>
+    </tr>`).join('');
+}
+
+function loadSampleStudents(){
+  if(DB.students.length){toast('Clear existing students first!');return;}
+  const samples=[
+    {id:101,name:'Priya Sharma',age:20,score:88,math:85,science:90,english:89},
+    {id:102,name:'Rahul Verma',age:21,score:74,math:72,science:76,english:74},
+    {id:103,name:'Anita Gupta',age:19,score:95,math:95,science:92,english:98},
+    {id:104,name:'Kiran Rao',age:22,score:61,math:60,science:65,english:58},
+    {id:105,name:'Sneha Patel',age:20,score:82,math:80,science:85,english:81},
+  ];
+  samples.forEach(s=>{
+    const {grade,remark} = getGrade(s.score);
+    DB.add({...s,grade,remark,courses:[]});
+  });
+  toast('5 sample students loaded → all modules updated!');
+}
+
+// ═══════════════════════════════════════════════
+//  LAB 2 — COURSE ENROLLMENT
+// ═══════════════════════════════════════════════
+let m2CurrentId = null;
+
+function renderM2StudentSel(){
+  const sel = document.getElementById('m2-student-sel');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Select student —</option>' +
+    DB.students.map(s=>`<option value="${s.id}">${s.id} — ${s.name}</option>`).join('');
+  if(cur) sel.value = cur;
+}
+
+function loadStudentCourses(){
+  const id = document.getElementById('m2-student-sel').value;
+  m2CurrentId = id ? parseInt(id) : null;
+  renderM2Courses();
+}
+
+function renderM2Courses(){
+  const s = m2CurrentId ? DB.get(m2CurrentId) : null;
+  const courses = s ? (s.courses||[]) : [];
+  document.getElementById('m2-count').textContent = courses.length;
+  document.getElementById('m2-credits-total').textContent = courses.reduce((a,c)=>a+c.credits,0);
+  const list = document.getElementById('m2-course-list');
+  list.innerHTML = courses.map((c,i)=>`
+    <div class="course-chip">
+      <span style="font-weight:600;font-size:13px;">${i+1}. ${c.name}</span>
+      <span style="font-family:'Orbitron',monospace;font-size:10px;background:rgba(0,212,255,.1);color:var(--accent);padding:2px 7px;border-radius:4px;">${c.credits} cr</span>
+      <button class="course-chip-del" onclick="removeCourse(${i})">✕</button>
+    </div>`).join('');
+}
+
+function addCourse(){
+  const al = document.getElementById('m2-alert');
+  if(!m2CurrentId){showAlert(al,'Select a student first!','error');return;}
+  const name = document.getElementById('m2-course').value.trim();
+  const credits = parseInt(document.getElementById('m2-credits').value);
+  if(!name){showAlert(al,'Course name empty! (continue → skip)','error');return;}
+  if(isNaN(credits)||credits<=0){showAlert(al,'Invalid credit! Must be positive. (continue → skip)','error');return;}
+  const s = DB.get(m2CurrentId);
+  if((s.courses||[]).length>=5){showAlert(al,'Max 5 courses reached! (break → stop)','error');return;}
+  if(!s.courses) s.courses=[];
+  s.courses.push({name,credits});
+  renderM2Courses();
+  updateDashboard();
+  showAlert(al,`"${name}" (${credits} credits) added to ${s.name}.`,'success');
+  document.getElementById('m2-course').value='';
+  document.getElementById('m2-credits').value='';
+}
+
+function removeCourse(i){
+  const s = DB.get(m2CurrentId);
+  if(s&&s.courses) s.courses.splice(i,1);
+  renderM2Courses(); updateDashboard();
+}
+function clearStudentCourses(){
+  const s = DB.get(m2CurrentId);
+  if(s) s.courses=[];
+  renderM2Courses(); updateDashboard();
+}
+
+// ═══════════════════════════════════════════════
+//  LAB 3 — RECORDS
+// ═══════════════════════════════════════════════
+function renderM3(){
+  const tbody = document.getElementById('m3-table');
+  if(!DB.students.length){
+    tbody.innerHTML='<tr class="empty-row"><td colspan="8">No students registered yet. Go to Lab 1.</td></tr>';
+    document.getElementById('m3-set-results').style.display='none';
+    document.getElementById('m3-set-ph').style.display='block';
+    renderNameBadges('m3-event-a',[]);
+    renderNameBadges('m3-event-b',[]);
+    return;
+  }
+  tbody.innerHTML = DB.students.map(s=>{
+    const avg = ((s.math+s.science+s.english)/3).toFixed(1);
+    const {grade} = getGrade(parseFloat(avg));
+    return `<tr><td>${s.id}</td><td><b>${s.name}</b></td><td>${s.age}</td><td>${s.math}</td><td>${s.science}</td><td>${s.english}</td><td>${avg}</td><td><span class="tag tag-${grade}">${grade}</span></td></tr>`;
+  }).join('');
+  // Build event sets from live students
+  const mid = Math.ceil(DB.students.length/2);
+  const evA = new Set(DB.students.slice(0,mid+1).map(s=>s.name));
+  const evB = new Set(DB.students.slice(mid-1).map(s=>s.name));
+  renderNameBadges('m3-event-a',[...evA]);
+  renderNameBadges('m3-event-b',[...evB]);
+  document.getElementById('m3-set-results').style.display='none';
+  document.getElementById('m3-set-ph').style.display='block';
+}
+
+function runSetOps(){
+  const al = document.getElementById('m3-set-alert');
+  if(DB.students.length<2){showAlert(al,'Need at least 2 students for set operations.','error');return;}
+  hideAlert(al);
+  const mid = Math.ceil(DB.students.length/2);
+  const evA = new Set(DB.students.slice(0,mid+1).map(s=>s.name));
+  const evB = new Set(DB.students.slice(mid-1).map(s=>s.name));
+  renderNameBadges('m3-inter',[...evA].filter(x=>evB.has(x)));
+  renderNameBadges('m3-union',[...new Set([...evA,...evB])]);
+  renderNameBadges('m3-onlya',[...evA].filter(x=>!evB.has(x)));
+  renderNameBadges('m3-onlyb',[...evB].filter(x=>!evA.has(x)));
+  document.getElementById('m3-set-results').style.display='grid';
+  document.getElementById('m3-set-ph').style.display='none';
+}
+
+// ═══════════════════════════════════════════════
+//  LAB 4 — SEARCH & SORT
+// ═══════════════════════════════════════════════
+let m4Ids = [], m4Sorted = false;
+
+function renderM4(){
+  m4Ids = DB.ids().length ? [...DB.ids()] : [];
+  m4Sorted = false;
+  document.getElementById('m4-original').textContent = m4Ids.length ? '['+m4Ids.join(', ')+']' : 'No students registered.';
+  document.getElementById('m4-sort-result').style.display='none';
+  document.getElementById('m4-search-result').innerHTML='';
+  renderBars(m4Ids,[]);
+}
+
+function renderBars(ids,sorted_idx=[]){
+  if(!ids.length){document.getElementById('m4-bars').innerHTML='<span style="color:var(--text-dim);font-size:11px;">No data</span>';return;}
+  const max=Math.max(...ids)||1;
+  document.getElementById('m4-bars').innerHTML=ids.map((id,i)=>`
+    <div class="sort-bar ${sorted_idx.includes(i)?'sorted':''}" style="height:${Math.max(8,(id/max)*100)}%">
+      <span class="sort-bar-label">${id}</span>
+    </div>`).join('');
+}
+
+function doBubbleSort(){
+  if(!m4Ids.length){return;}
+  let arr=[...m4Ids],n=arr.length;
+  for(let i=0;i<n;i++) for(let j=0;j<n-i-1;j++) if(arr[j]>arr[j+1])[arr[j],arr[j+1]]=[arr[j+1],arr[j]];
+  m4Ids=arr; m4Sorted=true;
+  document.getElementById('m4-sort-label').textContent='Sorted (Bubble Sort):';
+  document.getElementById('m4-sorted').textContent='['+arr.join(', ')+']';
+  document.getElementById('m4-sort-result').style.display='block';
+  renderBars(arr,arr.map((_,i)=>i));
+}
+
+function doSelectionSort(){
+  if(!m4Ids.length) return;
+  let arr=[...m4Ids],n=arr.length;
+  for(let i=0;i<n;i++){let m=i;for(let j=i+1;j<n;j++) if(arr[j]<arr[m])m=j;[arr[i],arr[m]]=[arr[m],arr[i]];}
+  m4Ids=arr; m4Sorted=true;
+  document.getElementById('m4-sort-label').textContent='Sorted (Selection Sort):';
+  document.getElementById('m4-sorted').textContent='['+arr.join(', ')+']';
+  document.getElementById('m4-sort-result').style.display='block';
+  renderBars(arr,arr.map((_,i)=>i));
+}
+
+function resetSort(){ renderM4(); }
+
+function doLinearSearch(){
+  const t=parseInt(document.getElementById('m4-sid').value);
+  if(isNaN(t)){setSearchR('<span style="color:var(--danger)">Enter a valid ID.</span>');return;}
+  let idx=-1;
+  for(let i=0;i<m4Ids.length;i++) if(m4Ids[i]===t){idx=i;break;}
+  if(idx!==-1){
+    const s=DB.students.find(s=>s.id===t);
+    setSearchR(`<span style="color:var(--accent)">✓ Linear Search: ID <b>${t}</b> (${s?s.name:''}) found at index <b>${idx}</b></span><br/><small style="color:var(--text-dim)">Scanned ${idx+1} element(s)</small>`);
+  } else setSearchR(`<span style="color:var(--danger)">✗ Linear Search: ID ${t} not found</span>`);
+}
+
+function doBinarySearch(){
+  const t=parseInt(document.getElementById('m4-sid').value);
+  if(isNaN(t)){setSearchR('<span style="color:var(--danger)">Enter a valid ID.</span>');return;}
+  if(!m4Sorted){setSearchR('<span style="color:var(--accent3)">⚠ Sort the list first for Binary Search!</span>');return;}
+  let lo=0,hi=m4Ids.length-1,idx=-1,steps=0;
+  while(lo<=hi){steps++;const mid=Math.floor((lo+hi)/2);if(m4Ids[mid]===t){idx=mid;break;}else if(m4Ids[mid]<t)lo=mid+1;else hi=mid-1;}
+  if(idx!==-1){
+    const s=DB.students.find(s=>s.id===t);
+    setSearchR(`<span style="color:var(--accent2)">✓ Binary Search: ID <b>${t}</b> (${s?s.name:''}) found at index <b>${idx}</b></span><br/><small style="color:var(--text-dim)">Found in ${steps} step(s)</small>`);
+  } else setSearchR(`<span style="color:var(--danger)">✗ Binary Search: ID ${t} not found</span>`);
+}
+
+function setSearchR(html){document.getElementById('m4-search-result').innerHTML=`<div style="padding:10px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:12px;line-height:1.9;">${html}</div>`;}
+
+// ═══════════════════════════════════════════════
+//  LAB 5 — FEE CALCULATION
+// ═══════════════════════════════════════════════
+function renderM5StudentSel(){
+  const sel=document.getElementById('m5-student-sel');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">— Select student —</option>'+
+    DB.students.map(s=>`<option value="${s.id}">${s.id} — ${s.name}</option>`).join('');
+  if(cur) sel.value=cur;
+}
+
+function prefillFee(){
+  const id=parseInt(document.getElementById('m5-student-sel').value);
+  const s=DB.get(id);
+  if(!s){document.getElementById('m5-student-info').textContent='';return;}
+  const courses=s.courses||[];
+  const totalCredits=courses.reduce((a,c)=>a+c.credits,0);
+  document.getElementById('m5-student-info').innerHTML=
+    `Grade: <b style="color:var(--accent)">${s.grade}</b> &nbsp;|&nbsp; Score: <b>${s.score}</b> &nbsp;|&nbsp; Courses: <b>${courses.length}</b> &nbsp;|&nbsp; Credits: <b style="color:var(--accent2)">${totalCredits}</b>`;
+  // Suggest tuition based on credits
+  if(totalCredits>0) document.getElementById('m5-tuition').value = totalCredits * 5000;
+}
+
+function calcFee(){
+  const id=parseInt(document.getElementById('m5-student-sel').value);
+  const al=document.getElementById('m5-alert');
+  const t=parseFloat(document.getElementById('m5-tuition').value)||0;
+  const h=parseFloat(document.getElementById('m5-hostel').value)||0;
+  const tr=parseFloat(document.getElementById('m5-transport').value)||0;
+  if(!t){showAlert(al,'Tuition fee required.','error');return;}
+  hideAlert(al);
+  const total=t+h+tr;
+  DB.totalFees+=total; updateDashboard();
+  const sName = id ? (DB.get(id)||{name:'—'}).name : '—';
+  document.getElementById('m5-r-name').textContent=sName;
+  document.getElementById('m5-r-tuition').textContent=fmt(t);
+  document.getElementById('m5-r-hostel').textContent=fmt(h);
+  document.getElementById('m5-r-transport').textContent=fmt(tr);
+  document.getElementById('m5-r-total').textContent=fmt(total);
+  const segs=[{v:t,c:'var(--accent)',l:'Tuition'},{v:h,c:'var(--accent2)',l:'Hostel'},{v:tr,c:'var(--accent3)',l:'Transport'}].filter(s=>s.v>0);
+  document.getElementById('m5-fee-bar').innerHTML=segs.map(s=>`<div style="width:${(s.v/total*100).toFixed(1)}%;background:${s.c};"></div>`).join('');
+  document.getElementById('m5-fee-legend').innerHTML=segs.map(s=>`<span style="color:${s.c}">■ ${s.l} ${(s.v/total*100).toFixed(0)}%</span>`).join('');
+  document.getElementById('m5-result').style.display='block';
+  document.getElementById('m5-ph').style.display='none';
+  toast(`Fee calculated for ${sName}: ${fmt(total)}`);
+}
+
+function clearFee(){
+  ['m5-tuition','m5-hostel','m5-transport'].forEach(i=>document.getElementById(i).value='');
+  document.getElementById('m5-result').style.display='none';
+  document.getElementById('m5-ph').style.display='block';
+  document.getElementById('m5-student-info').textContent='';
+}
+
+// ═══════════════════════════════════════════════
+//  LAB 6 — FILE MANAGER
+// ═══════════════════════════════════════════════
+function writeRecords(){
+  const al=document.getElementById('m6-alert');
+  if(!DB.students.length){showAlert(al,'No students in DB. Register students first.','error');return;}
+  showAlert(al,`student_records.csv written with ${DB.students.length} records from live DB.`,'success');
+}
+
+function readRecords(){
+  const al=document.getElementById('m6-alert');
+  if(!DB.students.length){showAlert(al,'No students in DB. Register students first.','error');return;}
+  const tbody=document.getElementById('m6-table');
+  tbody.innerHTML=DB.students.map(s=>{
+    const tot=s.math+s.science+s.english;
+    const {grade}=getGrade(s.score);
+    return `<tr><td>${s.id}</td><td>${s.name}</td><td>${s.math}</td><td>${s.science}</td><td>${s.english}</td><td><b>${tot}</b></td><td><span class="tag tag-${grade}">${grade}</span></td></tr>`;
+  }).join('');
+  document.getElementById('m6-table-card').style.display='block';
+  document.getElementById('m6-report-card').style.display='none';
+  showAlert(al,`Read ${DB.students.length} records from student_records.csv.`,'success');
+}
+
+function generateReport(){
+  const al=document.getElementById('m6-alert');
+  if(!DB.students.length){showAlert(al,'No students in DB.','error');return;}
+  const totals=DB.students.map(s=>(s.math+s.science+s.english)/3);
+  const avg=(totals.reduce((a,b)=>a+b,0)/DB.students.length).toFixed(2);
+  const topIdx=totals.indexOf(Math.max(...totals));
+  document.getElementById('m6-total').textContent=DB.students.length;
+  document.getElementById('m6-avg').textContent=avg;
+  document.getElementById('m6-top').textContent=DB.students[topIdx].name;
+  document.getElementById('m6-report-card').style.display='block';
+  showAlert(al,'Report generated from live student DB.','success');
+}
+
+function downloadCSV(){
+  if(!DB.students.length){toast('No students to export!');return;}
+  const rows=[['ID','Name','Age','Score','Grade','Math','Science','English'],...DB.students.map(s=>[s.id,s.name,s.age,s.score,s.grade,s.math,s.science,s.english])];
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='student_records.csv';
+  a.click();
+  toast('CSV downloaded!');
+}
+
+// ═══════════════════════════════════════════════
+//  LAB 7 — DIRECTORY SCANNER
+// ═══════════════════════════════════════════════
+const DEMOS = {
+  valid:{type:'folder',name:'Projects',children:[
+    {type:'folder',name:'Student1',children:[{type:'file',name:'report.docx'},{type:'file',name:'code.py'}]},
+    {type:'folder',name:'Student2',children:[{type:'file',name:'analysis.ipynb'}]},
+  ]},
+  empty:{type:'folder',name:'Projects',children:[
+    {type:'folder',name:'Student1',children:[{type:'file',name:'report.docx'}]},
+    {type:'folder',name:'EmptyFolder',children:[]},
+  ]},
+};
+
+function loadDemo(t){document.getElementById('m7-path').value=t==='invalid'?'C:/FakePath/Invalid/':'Projects/';document.getElementById('m7-path').dataset.demo=t;}
+
+function scanDir(){
+  const path=document.getElementById('m7-path').value.trim();
+  const demo=document.getElementById('m7-path').dataset.demo;
+  const out=document.getElementById('m7-output');
+  const al=document.getElementById('m7-alert');
+  hideAlert(al);
+  if(demo==='invalid'||!path){
+    out.innerHTML=`<span style="color:var(--danger)">Error: FileNotFoundError — Invalid path: '${path||'(empty)'}'</span>`;
+    showAlert(al,'FileNotFoundError: Path does not exist.','error');
+    return;
+  }
+  const struct=DEMOS[demo]||DEMOS.valid;
+  let html='',customErr='';
+  function walk(node,level=0){
+    const pad='&nbsp;'.repeat(level*4);
+    if(node.type==='folder'){
+      html+=`${pad}<span style="color:var(--accent3)">📁 ${node.name}/</span>\n`;
+      if(!node.children.length){
+        customErr=`Custom Error: MissingFileOrFolderError — Empty folder: ${node.name}/`;
+        html+=`${pad}&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:var(--danger);font-style:italic;">[empty — MissingFileOrFolderError raised]</span>\n`;
+      } else node.children.forEach(c=>walk(c,level+1));
+    } else html+=`${pad}<span style="color:var(--text-dim)">📄 ${node.name}</span>\n`;
+  }
+  walk(struct);
+  out.innerHTML=`<b style="color:var(--text-dim);font-size:10px;">Scanning: ${path}</b>\n\n${html}`;
+  if(customErr){out.innerHTML+=`\n<span style="color:var(--accent3)">${customErr}</span>`;showAlert(al,customErr,'error');}
+  else showAlert(al,'Scan complete — no errors.','success');
+  document.getElementById('m7-path').dataset.demo='';
+}
+
+// ═══════════════════════════════════════════════
+//  LAB 8 — PERFORMANCE ANALYTICS
+// ═══════════════════════════════════════════════
+let chartAvg=null,chartStudents=null;
+
+function renderM8(){
+  const data=DB.students;
+  document.getElementById('m8-empty').style.display=data.length?'none':'block';
+  document.getElementById('m8-content').style.display=data.length?'block':'none';
+  if(!data.length) return;
+
+  const subjs=['math','science','english'],subLabels=['Math','Science','English'];
+  const allS=subjs.map(s=>data.map(r=>r[s]));
+  const means=allS.map(arr=>(arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(1));
+  const stds=allS.map(arr=>{const m=arr.reduce((a,b)=>a+b,0)/arr.length;return Math.sqrt(arr.reduce((a,b)=>a+(b-m)**2,0)/arr.length).toFixed(1);});
+  const medians=allS.map(arr=>{const s=[...arr].sort((a,b)=>a-b),n=s.length;return n%2?s[Math.floor(n/2)]:((s[n/2-1]+s[n/2])/2).toFixed(1);});
+
+  document.getElementById('m8-stats').innerHTML=subjs.map((_,i)=>`
+    <div class="mini-stat">
+      <div class="mini-stat-val">${means[i]}</div>
+      <div class="mini-stat-label">${subLabels[i]} Mean</div>
+      <div style="font-size:9px;color:var(--text-dim);margin-top:2px;">σ=${stds[i]} | Med=${medians[i]}</div>
+    </div>`).join('');
+
+  document.getElementById('m8-top').innerHTML=subjs.map((s,i)=>{
+    const top=data.reduce((a,b)=>b[s]>a[s]?b:a);
+    return `<div class="mini-stat"><div class="mini-stat-val" style="font-size:15px;">${top.name}</div><div class="mini-stat-label">Top in ${subLabels[i]} (${top[s]})</div></div>`;
+  }).join('');
+
+  document.getElementById('m8-table').innerHTML=data.map(s=>{
+    const tot=s.math+s.science+s.english;
+    const avg=(tot/3).toFixed(1);
+    const {grade}=getGrade(parseFloat(avg));
+    return `<tr><td>${s.name}</td><td>${s.math}</td><td>${s.science}</td><td>${s.english}</td><td>${tot}</td><td>${avg}</td><td><span class="tag tag-${grade}">${grade}</span></td></tr>`;
+  }).join('');
+
+  if(chartAvg) chartAvg.destroy();
+  chartAvg=new Chart(document.getElementById('chart-avg'),{
+    type:'bar',
+    data:{labels:subLabels,datasets:[{label:'Avg Score',data:means,backgroundColor:['rgba(0,212,255,.7)','rgba(0,255,136,.7)','rgba(255,107,53,.7)'],borderColor:['#00d4ff','#00ff88','#ff6b35'],borderWidth:2,borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7a9cc0'}},x:{grid:{display:false},ticks:{color:'#7a9cc0'}}}}
+  });
+
+  if(chartStudents) chartStudents.destroy();
+  chartStudents=new Chart(document.getElementById('chart-students'),{
+    type:'bar',
+    data:{
+      labels:data.map(s=>s.name.split(' ')[0]),
+      datasets:[
+        {label:'Math',data:data.map(s=>s.math),backgroundColor:'rgba(0,212,255,.7)',borderColor:'#00d4ff',borderWidth:2,borderRadius:4},
+        {label:'Science',data:data.map(s=>s.science),backgroundColor:'rgba(0,255,136,.7)',borderColor:'#00ff88',borderWidth:2,borderRadius:4},
+        {label:'English',data:data.map(s=>s.english),backgroundColor:'rgba(255,107,53,.7)',borderColor:'#ff6b35',borderWidth:2,borderRadius:4},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#7a9cc0',font:{size:11}}}},scales:{y:{min:0,max:110,grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#7a9cc0'}},x:{grid:{display:false},ticks:{color:'#7a9cc0',font:{size:10}}}}}
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+updateDashboard();
+</script>
+</body>
+</html>
