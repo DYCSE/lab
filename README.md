@@ -1,1 +1,1 @@
-# lab
+# smart-campus-information-system
